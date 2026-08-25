@@ -29,6 +29,7 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.openxml4j.opc.OPCPackage;
 import org.apache.poi.xssf.eventusermodel.XSSFReader;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.apache.poi.util.IOUtils;
 import org.apache.poi.util.XMLHelper;
 import org.springframework.stereotype.Service;
 import org.xml.sax.Attributes;
@@ -86,9 +87,31 @@ public class InventoryExcelService {
     }
 
     private Map<String, Object> parseItemWmsSheet(byte[] workbookBytes, String filename) throws IOException {
+        // 이 WMS export는 62개 컬럼의 inlineStr 값을 숫자 XML 문자 참조로 저장합니다.
+        // 행 수가 많아 JDK 기본 entity expansion 제한에 도달하므로, 외부 엔티티를
+        // 읽지 않는 SAX parser에서 안전하게 확장 한도만 해제합니다.
+        System.setProperty("jdk.xml.entityExpansionLimit", "0");
+        System.setProperty("jdk.xml.totalEntitySizeLimit", "0");
+        System.setProperty("jdk.xml.maxGeneralEntitySizeLimit", "0");
+        // 새 WMS 파일의 sheet1.xml은 압축 해제 후 100MB를 넘으므로
+        // POI 기본 100,000,000바이트 레코드 제한을 파일 단위로 상향합니다.
+        IOUtils.setByteArrayMaxOverride(200_000_000);
         try (OPCPackage packageHandle = OPCPackage.open(new ByteArrayInputStream(workbookBytes))) {
             XSSFReader reader = new XSSFReader(packageHandle);
             XMLReader xmlReader = XMLHelper.newXMLReader();
+            // WMS 파일은 셀 문자열을 숫자형 XML 문자 참조(예: &#44060;)로 저장합니다.
+            // 수만 행을 읽을 때 JAXP 기본 entity expansion limit(64,000)에 걸리지 않도록
+            // 외부 엔티티는 계속 차단한 상태에서 문자 참조 확장 제한만 해제합니다.
+            try {
+                xmlReader.setProperty(
+                        "http://www.oracle.com/xml/jaxp/properties/entityExpansionLimit",
+                        "0");
+                xmlReader.setProperty(
+                        "http://www.oracle.com/xml/jaxp/properties/totalEntitySizeLimit",
+                        "0");
+            } catch (SAXException ignored) {
+                // JDK가 해당 속성을 지원하지 않는 parser인 경우 JVM 옵션으로 보완합니다.
+            }
             ItemWmsSheetHandler handler = new ItemWmsSheetHandler(filename);
             xmlReader.setContentHandler(handler);
             try (InputStream sheetStream = reader.getSheetsData().next()) {
@@ -99,7 +122,12 @@ public class InventoryExcelService {
             if (exception instanceof IOException ioException) {
                 throw ioException;
             }
-            throw new IOException("WMS Excel 행을 읽는 중 오류가 발생했습니다.", exception);
+            Throwable rootCause = exception;
+            while (rootCause.getCause() != null) {
+                rootCause = rootCause.getCause();
+            }
+            throw new IOException("WMS Excel 행을 읽는 중 오류가 발생했습니다: "
+                    + rootCause.getClass().getSimpleName() + " - " + rootCause.getMessage(), exception);
         }
     }
 
