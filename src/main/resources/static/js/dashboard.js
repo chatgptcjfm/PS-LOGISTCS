@@ -138,6 +138,7 @@ function mergePersistedHistory(basePayload, history) {
     ...basePayload,
     ...(latestItemPayload || {}),
     agingSummary: latestBarcodePayload?.agingSummary || basePayload.agingSummary || null,
+    inventoryDaysSummary: latestBarcodePayload?.inventoryDaysSummary || basePayload.inventoryDaysSummary || null,
     wmsSnapshotAt: latestWmsPayload?.uploadedAt || null,
     wmsSnapshotDate: barcodeSnapshotDate || latestItemPayload?.asOfDate || null,
     wmsSnapshotTon: uploadedInventoryTon != null ? Number(uploadedInventoryTon) : null,
@@ -264,7 +265,7 @@ function renderWmsSummary() {
 
 function renderAgingSummary() {
   const panel = document.getElementById('aging-summary');
-  const summary = dashboardPayload.agingSummary;
+  const summary = dashboardPayload.inventoryDaysSummary;
   if (!summary) {
     panel.hidden = true;
     return;
@@ -273,16 +274,16 @@ function renderAgingSummary() {
   panel.hidden = false;
   const buckets = summary.buckets || {};
   const bucketOrder = [
-    ['3개월 이상 ~ 6개월 미만', 'aging-3'],
-    ['6개월 이상 ~ 12개월 미만', 'aging-6'],
-    ['12개월 이상', 'aging-12']
+    ['90일 이상 ~ 180일 미만', 'aging-3'],
+    ['180일 이상 ~ 365일 미만', 'aging-6'],
+    ['365일 이상', 'aging-12']
   ];
   bucketOrder.forEach(([label, id]) => {
-    document.getElementById(id).textContent = agingTonNumberFormat.format(Number(buckets[label] || 0));
+    document.getElementById(id).textContent = numberFormat.format(Number(buckets[label] || 0));
   });
-  document.getElementById('aging-total').textContent = agingTonNumberFormat.format(Number(summary.totalWeightTon || 0));
-  document.getElementById('aging-under-3').textContent = agingTonNumberFormat.format(Number(buckets['3개월 미만'] || 0));
-  document.getElementById('aging-reference-date').textContent = `제조일 기준 · ${summary.referenceDate || '-'}`;
+  document.getElementById('aging-total').textContent = numberFormat.format(Number(summary.totalWeightKg || 0));
+  document.getElementById('aging-under-3').textContent = numberFormat.format(Number(buckets['90일 미만'] || 0));
+  document.getElementById('aging-reference-date').textContent = 'WMS 재고일수 기준 · 총중량(KG, 소수점 제외)';
 }
 
 function renderMetrics(records) {

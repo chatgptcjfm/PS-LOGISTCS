@@ -274,6 +274,8 @@ public class InventoryExcelService {
         private final Set<String> unknownCodes = new HashSet<>();
         private final Map<String, Integer> agingCounts = new LinkedHashMap<>();
         private final Map<String, Double> agingWeightKg = new LinkedHashMap<>();
+        private final Map<String, Integer> inventoryDaysCounts = new LinkedHashMap<>();
+        private final Map<String, Double> inventoryDaysWeightKg = new LinkedHashMap<>();
         private final LocalDate referenceDate = LocalDate.now(SEOUL_ZONE);
         private final Map<String, Double> byCategory = new LinkedHashMap<>();
         private final Map<String, Double> byMarket = new LinkedHashMap<>();
@@ -304,6 +306,14 @@ public class InventoryExcelService {
             agingWeightKg.put("3개월 이상 ~ 6개월 미만", 0D);
             agingWeightKg.put("6개월 이상 ~ 12개월 미만", 0D);
             agingWeightKg.put("12개월 이상", 0D);
+            inventoryDaysCounts.put("90일 미만", 0);
+            inventoryDaysCounts.put("90일 이상 ~ 180일 미만", 0);
+            inventoryDaysCounts.put("180일 이상 ~ 365일 미만", 0);
+            inventoryDaysCounts.put("365일 이상", 0);
+            inventoryDaysWeightKg.put("90일 미만", 0D);
+            inventoryDaysWeightKg.put("90일 이상 ~ 180일 미만", 0D);
+            inventoryDaysWeightKg.put("180일 이상 ~ 365일 미만", 0D);
+            inventoryDaysWeightKg.put("365일 이상", 0D);
             byMarket.put("내수", 0D);
             byMarket.put("수출", 0D);
             for (String category : byCategory.keySet()) {
@@ -371,6 +381,8 @@ public class InventoryExcelService {
                     columns.put("itemCode", entry.getKey());
                 } else if ("총중량".equals(label)) {
                     columns.put("totalWeight", entry.getKey());
+                } else if ("재고일수".equals(label)) {
+                    columns.put("inventoryDays", entry.getKey());
                 }
             }
             // 요약 시트처럼 WMS 상세 컬럼이 없는 시트는 건너뛰고,
@@ -429,6 +441,8 @@ public class InventoryExcelService {
         }
 
         private void readBarcodeItem(String barcodeValue) {
+            Double weightKg = parseNumber(values.get(columns.get("totalWeight")));
+            addInventoryDays(weightKg);
             if (barcodeValue == null || barcodeValue.isBlank()) {
                 return;
             }
@@ -448,7 +462,6 @@ public class InventoryExcelService {
                     : ageMonths >= 6 ? "6개월 이상 ~ 12개월 미만"
                     : ageMonths >= 3 ? "3개월 이상 ~ 6개월 미만"
                     : "3개월 미만";
-            Double weightKg = parseNumber(values.get(columns.get("totalWeight")));
             if (weightKg == null) {
                 invalidWeightCount++;
                 return;
@@ -456,6 +469,28 @@ public class InventoryExcelService {
             agingCounts.merge(bucket, 1, Integer::sum);
             agingWeightKg.merge(bucket, weightKg, Double::sum);
             itemCount++;
+        }
+
+        private void addInventoryDays(Double weightKg) {
+            if (weightKg == null) {
+                invalidWeightCount++;
+                return;
+            }
+            Double inventoryDaysValue = parseNumber(values.get(columns.get("inventoryDays")));
+            if (inventoryDaysValue == null || inventoryDaysValue < 0) {
+                return;
+            }
+            String inventoryDaysBucket = inventoryDaysBucket((int) Math.floor(inventoryDaysValue));
+            inventoryDaysCounts.merge(inventoryDaysBucket, 1, Integer::sum);
+            inventoryDaysWeightKg.merge(inventoryDaysBucket, weightKg, Double::sum);
+        }
+
+        private static String inventoryDaysBucket(int days) {
+            // 경계 중복을 피하기 위해 180일은 두 번째 구간에 포함합니다.
+            return days < 90 ? "90일 미만"
+                    : days < 180 ? "90일 이상 ~ 180일 미만"
+                    : days < 365 ? "180일 이상 ~ 365일 미만"
+                    : "365일 이상";
         }
 
         private LocalDate manufactureDateOf(String barcode) {
@@ -538,6 +573,15 @@ public class InventoryExcelService {
             agingWeightKg.forEach((key, value) -> bucketWeightsTon.put(key, roundTon(value / 1000D)));
             agingSummary.put("buckets", bucketWeightsTon);
 
+            Map<String, Object> inventoryDaysSummary = new LinkedHashMap<>();
+            inventoryDaysSummary.put("unit", "KG");
+            inventoryDaysSummary.put("totalWeightKg", round(inventoryDaysWeightKg.values().stream().mapToDouble(Double::doubleValue).sum()));
+            inventoryDaysSummary.put("totalWeightTon", roundTon(inventoryDaysWeightKg.values().stream().mapToDouble(Double::doubleValue).sum() / 1000D));
+            inventoryDaysSummary.put("bucketCounts", new LinkedHashMap<>(inventoryDaysCounts));
+            inventoryDaysSummary.put("buckets", new LinkedHashMap<>(inventoryDaysWeightKg.entrySet().stream()
+                    .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, entry -> round(entry.getValue()),
+                            (left, right) -> left, LinkedHashMap::new))));
+
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("mode", "wms-barcode-aging");
             result.put("source", filename + " / " + sheetName);
@@ -550,6 +594,7 @@ public class InventoryExcelService {
                     "manufactureDate", "개별바코드 앞 5자리: YY + M/DD, A=10월·B=11월·C=12월",
                     "aging", "제조일 기준 경과 개월: 3개월·6개월·12개월 구간"));
             result.put("agingSummary", agingSummary);
+            result.put("inventoryDaysSummary", inventoryDaysSummary);
             result.put("records", List.of());
             return result;
         }
