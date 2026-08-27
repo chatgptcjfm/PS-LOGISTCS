@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/dashboard.css?v=20260827-7">
+  <link rel="stylesheet" href="/css/dashboard.css?v=20260827-8">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -112,15 +112,21 @@
           </div>
           <span class="summary-source-badge"><span id="aging-total">0</span> KG</span>
         </div>
+        <div class="aging-tabs" role="tablist" aria-label="장기재고 보기">
+          <button class="aging-tab active" type="button" role="tab" aria-selected="true" aria-controls="aging-overall-panel" data-aging-tab="aging-overall-panel">전체 구간</button>
+          <button class="aging-tab" type="button" role="tab" aria-selected="false" aria-controls="aging-market-summary" data-aging-tab="aging-market-summary">내수·수출 구분</button>
+        </div>
+        <div id="aging-overall-panel" class="aging-tab-panel active" role="tabpanel">
         <div class="aging-card-grid">
           <article class="aging-card aging-card-3"><span>90일 이상<br>180일 미만</span><strong id="aging-3">0</strong><small>KG</small></article>
           <article class="aging-card aging-card-6"><span>180일 이상<br>365일 미만</span><strong id="aging-6">0</strong><small>KG</small></article>
           <article class="aging-card aging-card-12"><span>365일 이상</span><strong id="aging-12">0</strong><small>KG</small></article>
         </div>
         <p class="aging-note">90일 미만 재고 <strong id="aging-under-3">0</strong> KG · 180일은 두 번째 구간에 포함했습니다.</p>
+        </div>
       </section>
 
-      <section class="panel aging-market-summary-panel" id="aging-market-summary" aria-label="재고일수 및 내수 수출별 장기재고" hidden>
+      <section class="panel aging-market-summary-panel aging-tab-panel" id="aging-market-summary" aria-label="재고일수 및 내수 수출별 장기재고" hidden>
         <div class="panel-header">
           <div>
             <p class="panel-kicker">AGING × MARKET</p>
@@ -129,12 +135,7 @@
           </div>
           <span class="summary-source-badge">KG 기준</span>
         </div>
-        <div class="table-wrap aging-market-table-wrap">
-          <table class="summary-table">
-            <thead><tr><th>재고일수 구간</th><th>내수</th><th>수출</th><th>합계</th></tr></thead>
-            <tbody id="aging-market-table"></tbody>
-          </table>
-        </div>
+        <div class="aging-market-card-grid" id="aging-market-table"></div>
       </section>
 
       <section class="wms-summary-panel panel" id="wms-summary" aria-label="WMS 품목 분류 요약">
@@ -215,6 +216,6 @@
       <footer class="page-footer">기존 연간 재고 변동 유지 · 품목형 WMS 총중량 KG ÷ 1,000 · 업로드 시각 기준 현재고 스냅샷 · 수기 입력은 서버에 저장 · 표시 단위 TON</footer>
     </main>
   </div>
-  <script src="/js/dashboard.js?v=20260827-7"></script>
+  <script src="/js/dashboard.js?v=20260827-8"></script>
 </body>
 </html>

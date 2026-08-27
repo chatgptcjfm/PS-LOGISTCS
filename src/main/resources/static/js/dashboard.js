@@ -299,28 +299,48 @@ function renderAgingSummary() {
   renderAgingMarketSummary();
 }
 
+function setAgingTab(targetId) {
+  document.querySelectorAll('.aging-tab').forEach((tab) => {
+    const active = tab.getAttribute('aria-controls') === targetId;
+    tab.classList.toggle('active', active);
+    tab.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('.aging-tab-panel').forEach((panel) => {
+    const active = panel.id === targetId;
+    panel.hidden = !active;
+    panel.classList.toggle('active', active);
+  });
+}
+
 function renderAgingMarketSummary() {
   const panel = document.getElementById('aging-market-summary');
-  const table = document.getElementById('aging-market-table');
+  const cards = document.getElementById('aging-market-table');
   const summary = dashboardPayload.inventoryDaysMarketSummary;
-  if (!panel || !table || !summary) {
+  if (!panel || !cards || !summary) {
     if (panel) panel.hidden = true;
     return;
   }
-  panel.hidden = false;
+  const activeTab = document.querySelector('.aging-tab.active');
+  const targetId = activeTab?.getAttribute('aria-controls') || 'aging-overall-panel';
   const bucketOrder = [
-    ['90일 이상 ~ 180일 미만', '3개월 이상 ~ 6개월 미만'],
-    ['180일 이상 ~ 365일 미만', '6개월 이상 ~ 12개월 미만'],
-    ['365일 이상', '12개월 이상']
+    ['90일 이상 ~ 180일 미만', '3개월 이상 ~ 6개월 미만', 'aging-market-card-3'],
+    ['180일 이상 ~ 365일 미만', '6개월 이상 ~ 12개월 미만', 'aging-market-card-6'],
+    ['365일 이상', '12개월 이상', 'aging-market-card-12']
   ];
-  table.innerHTML = bucketOrder.map(([key, label]) => {
+  cards.innerHTML = bucketOrder.map(([key, label, cardClass]) => {
     const values = summary[key] || {};
     const domestic = Number(values['내수'] || 0);
     const exportValue = Number(values['수출'] || 0);
     const total = Number(values.total ?? domestic + exportValue);
-    return `<tr><td>${label}</td><td>${numberFormat.format(domestic)}</td><td>${numberFormat.format(exportValue)}</td><td>${numberFormat.format(total)}</td></tr>`;
+    return `<article class="aging-market-card ${cardClass}">
+      <div class="aging-market-card-header"><span>${label}</span><small>총중량</small></div>
+      <div class="aging-market-row"><span class="market-label domestic">내수</span><strong>${numberFormat.format(domestic)} <small>KG</small></strong></div>
+      <div class="aging-market-row"><span class="market-label export">수출</span><strong>${numberFormat.format(exportValue)} <small>KG</small></strong></div>
+      <div class="aging-market-total"><span>합계</span><strong>${numberFormat.format(total)} <small>KG</small></strong></div>
+    </article>`;
   }).join('');
   document.getElementById('aging-market-help').textContent = '재고일수 90일 이상 기준 · 품목코드 5번째 문자 1=내수, 2=수출 · 총중량(KG)';
+  setAgingTab(targetId);
 }
 
 function getWmsSnapshotRecord() {
@@ -575,6 +595,10 @@ document.getElementById('save-weekly-button').addEventListener('click', saveManu
 document.getElementById('save-history-button').addEventListener('click', saveManualOverrides);
 document.getElementById('reset-flow-button').addEventListener('click', resetFlowEdits);
 document.getElementById('reset-history-button').addEventListener('click', resetFlowEdits);
+document.querySelectorAll('.aging-tab').forEach((tab) => {
+  tab.addEventListener('click', () => setAgingTab(tab.getAttribute('aria-controls')));
+});
+setAgingTab('aging-overall-panel');
 document.querySelectorAll('.trend-tab').forEach((tab) => {
   tab.addEventListener('click', () => {
     document.querySelectorAll('.trend-tab').forEach((item) => {

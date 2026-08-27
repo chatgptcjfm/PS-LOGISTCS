@@ -104,6 +104,26 @@ h2 { font-size: 17px; letter-spacing: -.04em; margin-bottom: 0; }
 .aging-card-12 { border-color: #f1caca; background: #fff7f7; }
 .aging-note { margin: 14px 0 0; color: var(--muted); font-size: 11px; }
 .aging-note strong { color: var(--ink); }
+.aging-tabs { display: flex; gap: 4px; margin-top: 20px; border-bottom: 1px solid var(--line); }
+.aging-tab { border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); cursor: pointer; padding: 9px 13px 11px; font: 700 11px 'Noto Sans KR'; transition: color .15s, border-color .15s, background .15s; }
+.aging-tab:hover, .aging-tab.active { color: var(--navy); border-bottom-color: var(--navy); }
+.aging-tab-panel[hidden] { display: none; }
+.aging-market-card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
+.aging-market-card { min-height: 190px; border: 1px solid var(--line); border-radius: 12px; padding: 17px 18px 14px; background: #fbfcff; }
+.aging-market-card-3 { border-color: #dce7fb; background: #f7f9ff; }
+.aging-market-card-6 { border-color: #f4dfbd; background: #fffaf2; }
+.aging-market-card-12 { border-color: #f1caca; background: #fff7f7; }
+.aging-market-card-header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid rgba(22,35,63,.09); }
+.aging-market-card-header span { color: var(--ink); font-size: 13px; font-weight: 800; }
+.aging-market-card-header small { color: #98a4b8; font-size: 9px; }
+.aging-market-row, .aging-market-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; }
+.aging-market-row + .aging-market-row { border-top: 1px solid rgba(22,35,63,.07); }
+.aging-market-row strong, .aging-market-total strong { font: 800 16px Manrope, sans-serif; color: var(--ink); white-space: nowrap; }
+.aging-market-row strong small, .aging-market-total strong small { color: #98a4b8; font: 700 9px 'Noto Sans KR'; }
+.market-label { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; font-weight: 700; }
+.market-label::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
+.market-label.export::before { background: var(--orange); }
+.aging-market-total { margin-top: 2px; padding-top: 12px; border-top: 2px solid rgba(22,35,63,.13); color: var(--ink); font-size: 11px; font-weight: 800; }
 .wms-summary-grid { display: grid; grid-template-columns: minmax(220px, .9fr) minmax(220px, .9fr) minmax(330px, 1.2fr); gap: 18px; align-items: center; margin-top: 20px; }
 .summary-chart-box { position: relative; height: 220px; min-width: 0; }
 .summary-table-wrap h3 { margin: 0 0 12px; font-size: 13px; }
@@ -177,8 +197,10 @@ h2 { font-size: 17px; letter-spacing: -.04em; margin-bottom: 0; }
 }
 @media (max-width: 1050px) { .sidebar { width: 200px; flex-basis: 200px; } .main-content { width: calc(100% - 200px); padding: 32px 26px; } .metric-grid { grid-template-columns: repeat(2, 1fr); } .dashboard-grid { grid-template-columns: 1fr; } }
 @media (max-width: 700px) {
-  .aging-card-grid { grid-template-columns: 1fr; }
+  .aging-card-grid, .aging-market-card-grid { grid-template-columns: 1fr; }
   .aging-card { min-height: 96px; }
+  .aging-tabs { overflow-x: auto; }
+  .aging-tab { white-space: nowrap; }
   .history-view .history-panel { padding: 28px 16px 32px; }
   .history-view .history-table-wrap th { padding-left: 7px; padding-right: 7px; }
   .history-view .history-table-wrap td { padding-left: 7px; padding-right: 7px; }
