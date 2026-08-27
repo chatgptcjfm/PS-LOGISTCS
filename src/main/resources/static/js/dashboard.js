@@ -86,8 +86,12 @@ async function loadDashboard() {
   const history = historyResponse.ok ? await historyResponse.json() : [];
   await loadManualOverrides();
   setDashboardPayload(mergePersistedHistory(baselinePayload, history));
-  const latestEntry = [...history].sort((a, b) => String(a.uploadedAt || '').localeCompare(String(b.uploadedAt || ''))).at(-1);
+  const latestEntry = [...history].sort((a, b) => historyTimestamp(a).localeCompare(historyTimestamp(b))).at(-1);
   updateUploadMeta(latestEntry?.payload || latestEntry, history.length);
+}
+
+function historyTimestamp(entry) {
+  return String(entry?.uploadedAt || entry?.payload?.uploadedAt || entry?.updatedAt || '');
 }
 
 function mergePersistedHistory(basePayload, history) {
@@ -96,7 +100,7 @@ function mergePersistedHistory(basePayload, history) {
   let latestBarcodePayload = null;
   let latestWmsPayload = null;
 
-  [...history].sort((a, b) => String(a.uploadedAt || '').localeCompare(String(b.uploadedAt || ''))).forEach((entry) => {
+  [...history].sort((a, b) => historyTimestamp(a).localeCompare(historyTimestamp(b))).forEach((entry) => {
     const payload = entry.payload || entry;
     if (payload.mode === 'wms-item-summary' || payload.mode === 'wms-barcode-aging') {
       latestWmsPayload = payload;
