@@ -79,9 +79,13 @@ function mergePersistedHistory(basePayload, history) {
   const recordsByDate = new Map((basePayload.records || []).map((record) => [record.date, { ...record }]));
   let latestItemPayload = null;
   let latestBarcodePayload = null;
+  let latestWmsPayload = null;
 
   [...history].sort((a, b) => String(a.uploadedAt || '').localeCompare(String(b.uploadedAt || ''))).forEach((entry) => {
     const payload = entry.payload || entry;
+    if (payload.mode === 'wms-item-summary' || payload.mode === 'wms-barcode-aging') {
+      latestWmsPayload = payload;
+    }
     (payload.records || []).forEach((record) => {
       const existing = recordsByDate.get(record.date) || {};
       const isItemSnapshot = payload.mode === 'wms-item-summary';
@@ -97,10 +101,28 @@ function mergePersistedHistory(basePayload, history) {
     }
   });
 
+  // 개별바코드 WMS 파일은 날짜별 records가 없으므로,
+  // 업로드 기준일의 총중량 TON을 현재고 스냅샷으로 반영합니다.
+  const barcodeSummary = latestBarcodePayload?.agingSummary;
+  const barcodeSnapshotDate = latestBarcodePayload?.asOfDate
+    || barcodeSummary?.referenceDate;
+  if (barcodeSummary && barcodeSnapshotDate && barcodeSummary.totalWeightTon != null) {
+    const existing = recordsByDate.get(barcodeSnapshotDate) || {};
+    recordsByDate.set(barcodeSnapshotDate, {
+      ...existing,
+      date: barcodeSnapshotDate,
+      currentStock: Number(barcodeSummary.totalWeightTon),
+      uploadedAt: latestBarcodePayload.uploadedAt,
+      dataType: 'actual'
+    });
+  }
+
   return {
     ...basePayload,
     ...(latestItemPayload || {}),
     agingSummary: latestBarcodePayload?.agingSummary || basePayload.agingSummary || null,
+    wmsSnapshotAt: latestWmsPayload?.uploadedAt || null,
+    wmsSnapshotDate: barcodeSnapshotDate || latestItemPayload?.asOfDate || null,
     records: [...recordsByDate.values()].sort((a, b) => a.date.localeCompare(b.date)),
     uploadHistoryCount: history.length
   };
@@ -149,10 +171,17 @@ function renderAll() {
   const trendRecords = getPeriodRecords();
   if (!records.length) return;
   const latest = records[records.length - 1];
-  const uploadTime = dashboardPayload.mode === 'wms-item-summary' && dashboardPayload.uploadedAt
-    ? ` · 업로드 ${new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(dashboardPayload.uploadedAt))}`
+  const snapshot = dashboardPayload.wmsSnapshotDate
+    ? dashboardData.find((record) => record.date === dashboardPayload.wmsSnapshotDate)
+    : null;
+  const uploadTimestamp = dashboardPayload.wmsSnapshotAt || dashboardPayload.uploadedAt;
+  const uploadTime = uploadTimestamp
+    ? ` · 업로드 ${new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(uploadTimestamp))}`
     : '';
-  document.getElementById('data-date').textContent = `조회 기준 ${compactDate(latest.date)} · ${isForecast(latest) ? '예상' : '실적'}${uploadTime}`;
+  const displayRecord = dashboardPayload.wmsSnapshotDate && snapshot
+    ? snapshot
+    : latest;
+  document.getElementById('data-date').textContent = `조회 기준 ${compactDate(displayRecord.date)} · ${isForecast(displayRecord) ? '예상' : '실적'}${uploadTime}`;
   renderMetrics(records);
   renderInventoryChart(trendRecords);
   renderCapaChart(trendRecords);
@@ -240,16 +269,20 @@ function renderAgingSummary() {
 
 function renderMetrics(records) {
   const latest = latestOperationalRecord(records);
+  const snapshot = dashboardPayload.wmsSnapshotDate
+    ? dashboardData.find((record) => record.date === dashboardPayload.wmsSnapshotDate)
+    : null;
+  const metricRecord = snapshot || latest;
   const operationalIndex = records.indexOf(latest);
   const previous = operationalIndex > 0 ? records[operationalIndex - 1] : latest;
-  const change = valueOrZero(latest.currentStock) - valueOrZero(previous.currentStock);
-  const netFlow = valueOrZero(latest.inbound) - valueOrZero(latest.outbound);
-  const target = targetRatio(latest);
-  const max = maxRatio(latest);
+  const change = valueOrZero(metricRecord.currentStock) - valueOrZero(previous.currentStock);
+  const netFlow = valueOrZero(metricRecord.inbound) - valueOrZero(metricRecord.outbound);
+  const target = targetRatio(metricRecord);
+  const max = maxRatio(metricRecord);
 
-  document.getElementById('current-stock').textContent = formatTon(latest.currentStock);
-  document.querySelector('.metric-primary .metric-tag').textContent = dashboardPayload.mode === 'wms-item-summary'
-    ? '파일 업로드 시각 기준'
+  document.getElementById('current-stock').textContent = formatTon(metricRecord.currentStock);
+  document.querySelector('.metric-primary .metric-tag').textContent = dashboardPayload.wmsSnapshotAt
+    ? 'WMS 업로드 기준'
     : '09:00 기준';
   document.getElementById('stock-change').textContent = `${change >= 0 ? '+' : ''}${formatTon(change)} 전일 대비`;
   document.getElementById('target-capa').textContent = formatRatio(target);
