@@ -141,9 +141,11 @@ function mergePersistedHistory(basePayload, history) {
   return {
     ...basePayload,
     ...(latestItemPayload || {}),
+    inventorySummary: latestWmsPayload?.inventorySummary || basePayload.inventorySummary || null,
     agingSummary: latestBarcodePayload?.agingSummary || basePayload.agingSummary || null,
     inventoryDaysSummary: latestBarcodePayload?.inventoryDaysSummary || basePayload.inventoryDaysSummary || null,
     wmsSnapshotAt: latestWmsPayload?.uploadedAt || null,
+    wmsFlowAvailable: latestWmsPayload?.mode === 'wms-item-summary',
     wmsSnapshotDate: barcodeSnapshotDate || latestItemPayload?.asOfDate || null,
     wmsSnapshotTon: uploadedInventoryTon != null ? Number(uploadedInventoryTon) : null,
     records: [...recordsByDate.values()].sort((a, b) => a.date.localeCompare(b.date)),
@@ -156,6 +158,7 @@ function mergeItemSnapshot(payload) {
   return {
     ...merged,
     // 품목형 재업로드를 해도 기존 개별바코드 장기재고 분석을 유지합니다.
+    inventorySummary: payload.inventorySummary || dashboardPayload.inventorySummary || merged.inventorySummary || null,
     agingSummary: payload.agingSummary || dashboardPayload.agingSummary || merged.agingSummary || null
   };
 }
@@ -304,8 +307,8 @@ function renderMetrics(records) {
   const change = previous
     ? valueOrZero(metricRecord.currentStock) - valueOrZero(previous.currentStock)
     : null;
-  const hasUploadedFlow = metricRecord.inbound != null || metricRecord.outbound != null;
-  const netFlow = hasUploadedFlow
+  const hasUploadedFlow = !snapshot || dashboardPayload.wmsFlowAvailable;
+  const netFlow = hasUploadedFlow && (metricRecord.inbound != null || metricRecord.outbound != null)
     ? valueOrZero(metricRecord.inbound) - valueOrZero(metricRecord.outbound)
     : null;
   const target = targetRatio(metricRecord);

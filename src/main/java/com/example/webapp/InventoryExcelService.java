@@ -466,9 +466,29 @@ public class InventoryExcelService {
                 invalidWeightCount++;
                 return;
             }
+            addInventoryClassification(weightKg);
             agingCounts.merge(bucket, 1, Integer::sum);
             agingWeightKg.merge(bucket, weightKg, Double::sum);
             itemCount++;
+        }
+
+        private void addInventoryClassification(Double weightKg) {
+            String itemCode = values.get(columns.get("itemCode"));
+            if (itemCode == null || itemCode.isBlank()) {
+                return;
+            }
+            itemCode = itemCode.trim().toUpperCase(Locale.ROOT);
+            String category = categoryOf(itemCode);
+            String market = marketOf(itemCode, category);
+            if (category == null || market == null) {
+                if (unknownCodes.size() < 20) {
+                    unknownCodes.add(itemCode);
+                }
+                return;
+            }
+            byCategory.merge(category, weightKg, Double::sum);
+            byMarket.merge(market, weightKg, Double::sum);
+            byCategoryMarket.get(category).merge(market, weightKg, Double::sum);
         }
 
         private void addInventoryDays(Double weightKg) {
@@ -593,6 +613,20 @@ public class InventoryExcelService {
             result.put("classificationRules", Map.of(
                     "manufactureDate", "개별바코드 앞 5자리: YY + M/DD, A=10월·B=11월·C=12월",
                     "aging", "제조일 기준 경과 개월: 3개월·6개월·12개월 구간"));
+            Map<String, Object> inventorySummary = new LinkedHashMap<>();
+            inventorySummary.put("itemCount", itemCount);
+            inventorySummary.put("invalidWeightCount", invalidWeightCount);
+            inventorySummary.put("unknownCodeCount", unknownCodes.size());
+            inventorySummary.put("unknownCodes", new ArrayList<>(unknownCodes));
+            inventorySummary.put("sourceUnit", "KG");
+            double classifiedWeightKg = byCategory.values().stream().mapToDouble(Double::doubleValue).sum();
+            inventorySummary.put("totalWeightKg", round(classifiedWeightKg));
+            inventorySummary.put("totalWeight", round(classifiedWeightKg / 1000D));
+            inventorySummary.put("byCategory", roundedTonMap(byCategory));
+            inventorySummary.put("byMarket", roundedTonMap(byMarket));
+            inventorySummary.put("byCategoryMarket", roundedTonNestedMap(byCategoryMarket));
+
+            result.put("inventorySummary", inventorySummary);
             result.put("agingSummary", agingSummary);
             result.put("inventoryDaysSummary", inventoryDaysSummary);
             result.put("records", List.of());
