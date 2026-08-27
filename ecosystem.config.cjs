@@ -3,7 +3,7 @@ module.exports = {
     {
       name: 'webapp-spring',
       script: '/home/user/.jdks/jdk-17.0.20+8/bin/java',
-      args: '-Djdk.xml.entityExpansionLimit=0 -Djdk.xml.totalEntitySizeLimit=0 -jar /home/user/webapp/target/webapp-0.0.1-SNAPSHOT.jar',
+      args: '-Xmx1g -Djdk.xml.entityExpansionLimit=0 -Djdk.xml.totalEntitySizeLimit=0 -jar /home/user/webapp/target/webapp-0.0.1-SNAPSHOT.jar',
       env: {
         JAVA_HOME: '/home/user/.jdks/jdk-17.0.20+8',
         DB_URL: 'jdbc:mariadb://127.0.0.1:3306/webapp',

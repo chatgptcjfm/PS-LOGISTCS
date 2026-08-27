@@ -28,6 +28,7 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.openxml4j.opc.OPCPackage;
 import org.apache.poi.xssf.eventusermodel.XSSFReader;
+import org.apache.poi.xssf.model.SharedStrings;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.apache.poi.util.IOUtils;
 import org.apache.poi.util.XMLHelper;
@@ -98,6 +99,8 @@ public class InventoryExcelService {
         IOUtils.setByteArrayMaxOverride(200_000_000);
         try (OPCPackage packageHandle = OPCPackage.open(new ByteArrayInputStream(workbookBytes))) {
             XSSFReader reader = new XSSFReader(packageHandle);
+            reader.setUseReadOnlySharedStringsTable(true);
+            SharedStrings sharedStrings = reader.getSharedStringsTable();
             XMLReader xmlReader = XMLHelper.newXMLReader();
             // WMS 파일은 셀 문자열을 숫자형 XML 문자 참조(예: &#44060;)로 저장합니다.
             // 수만 행을 읽을 때 JAXP 기본 entity expansion limit(64,000)에 걸리지 않도록
@@ -112,12 +115,18 @@ public class InventoryExcelService {
             } catch (SAXException ignored) {
                 // JDK가 해당 속성을 지원하지 않는 parser인 경우 JVM 옵션으로 보완합니다.
             }
-            ItemWmsSheetHandler handler = new ItemWmsSheetHandler(filename);
-            xmlReader.setContentHandler(handler);
-            try (InputStream sheetStream = reader.getSheetsData().next()) {
-                xmlReader.parse(new InputSource(sheetStream));
+            XSSFReader.SheetIterator sheets = (XSSFReader.SheetIterator) reader.getSheetsData();
+            while (sheets.hasNext()) {
+                ItemWmsSheetHandler handler = new ItemWmsSheetHandler(filename, sharedStrings);
+                xmlReader.setContentHandler(handler);
+                try (InputStream sheetStream = sheets.next()) {
+                    xmlReader.parse(new InputSource(sheetStream));
+                }
+                if (handler.hasRequiredColumns()) {
+                    return handler.toPayload();
+                }
             }
-            return handler.hasRequiredColumns() ? handler.toPayload() : null;
+            return null;
         } catch (Exception exception) {
             if (exception instanceof IOException ioException) {
                 throw ioException;
@@ -248,6 +257,7 @@ public class InventoryExcelService {
 
     private static class ItemWmsSheetHandler extends DefaultHandler {
         private final String filename;
+        private final SharedStrings sharedStrings;
         private final Map<Integer, String> values = new HashMap<>();
         private final Set<String> unknownCodes = new HashSet<>();
         private final Map<String, Integer> agingCounts = new LinkedHashMap<>();
@@ -266,8 +276,9 @@ public class InventoryExcelService {
         private String currentCellType;
         private double totalWeight;
 
-        private ItemWmsSheetHandler(String filename) {
+        private ItemWmsSheetHandler(String filename, SharedStrings sharedStrings) {
             this.filename = filename;
+            this.sharedStrings = sharedStrings;
             byCategory.put("시트", 0D);
             byCategory.put("원지", 0D);
             byCategory.put("상품", 0D);
@@ -312,7 +323,15 @@ public class InventoryExcelService {
             if ("v".equals(qName) || "t".equals(qName)) {
                 collectingCellText = false;
             } else if ("c".equals(qName)) {
-                values.put(currentColumn, cellText.toString().trim());
+                String value = cellText.toString().trim();
+                if ("s".equals(currentCellType) && !value.isBlank()) {
+                    try {
+                        value = sharedStrings.getItemAt(Integer.parseInt(value)).getString();
+                    } catch (RuntimeException ignored) {
+                        value = "";
+                    }
+                }
+                values.put(currentColumn, value);
                 currentColumn = -1;
                 currentCellType = null;
             } else if ("row".equals(qName)) {
@@ -337,10 +356,8 @@ public class InventoryExcelService {
                     columns.put("totalWeight", entry.getKey());
                 }
             }
-            if (!columns.containsKey("individualBarcode")
-                    && (!columns.containsKey("itemCode") || !columns.containsKey("totalWeight"))) {
-                throw new IllegalArgumentException("WMS 파일에서 개별바코드 또는 품목코드·총중량 컬럼을 찾지 못했습니다.");
-            }
+            // 요약 시트처럼 WMS 상세 컬럼이 없는 시트는 건너뛰고,
+            // 다음 시트에서 개별바코드 또는 품목코드·총중량 컬럼을 찾습니다.
         }
 
         private void readItem() {
