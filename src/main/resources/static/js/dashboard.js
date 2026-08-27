@@ -290,29 +290,41 @@ function renderAgingSummary() {
   document.getElementById('aging-reference-date').textContent = 'WMS 재고일수 기준 · 총중량(KG, 소수점 제외)';
 }
 
+function getWmsSnapshotRecord() {
+  if (!dashboardPayload.wmsSnapshotDate) return null;
+  return dashboardData.find((record) => record.date === dashboardPayload.wmsSnapshotDate) || null;
+}
+
 function renderMetrics(records) {
   const latest = latestOperationalRecord(records);
-  const snapshot = dashboardPayload.wmsSnapshotDate
-    ? dashboardData.find((record) => record.date === dashboardPayload.wmsSnapshotDate)
-    : null;
+  const snapshot = getWmsSnapshotRecord();
   const metricRecord = snapshot || latest;
-  const operationalIndex = records.indexOf(latest);
-  const previous = operationalIndex > 0 ? records[operationalIndex - 1] : latest;
-  const change = valueOrZero(metricRecord.currentStock) - valueOrZero(previous.currentStock);
-  const netFlow = valueOrZero(metricRecord.inbound) - valueOrZero(metricRecord.outbound);
+  const metricIndex = records.indexOf(metricRecord);
+  const previous = metricIndex > 0 ? records[metricIndex - 1] : null;
+  const change = previous
+    ? valueOrZero(metricRecord.currentStock) - valueOrZero(previous.currentStock)
+    : null;
+  const hasUploadedFlow = metricRecord.inbound != null || metricRecord.outbound != null;
+  const netFlow = hasUploadedFlow
+    ? valueOrZero(metricRecord.inbound) - valueOrZero(metricRecord.outbound)
+    : null;
   const target = targetRatio(metricRecord);
   const max = maxRatio(metricRecord);
 
-  document.getElementById('current-stock').textContent = metricRecord === snapshot
+  document.getElementById('current-stock').textContent = snapshot
     ? agingTonNumberFormat.format(Number(metricRecord.currentStock))
     : formatTon(metricRecord.currentStock);
   document.querySelector('.metric-primary .metric-tag').textContent = dashboardPayload.wmsSnapshotAt
     ? 'WMS 업로드 기준'
     : '09:00 기준';
-  document.getElementById('stock-change').textContent = `${change >= 0 ? '+' : ''}${formatTon(change)} 전일 대비`;
+  document.getElementById('stock-change').textContent = change == null
+    ? '비교 기준 없음'
+    : `${change >= 0 ? '+' : ''}${formatTon(change)} 전일 대비`;
   document.getElementById('target-capa').textContent = formatRatio(target);
   document.getElementById('max-capa').textContent = formatRatio(max);
-  document.getElementById('net-flow').textContent = `${netFlow >= 0 ? '+' : ''}${formatTon(netFlow)}`;
+  document.getElementById('net-flow').textContent = netFlow == null
+    ? '-'
+    : `${netFlow >= 0 ? '+' : ''}${formatTon(netFlow)}`;
   document.getElementById('target-status').textContent = target <= 1 ? '안정' : '초과';
   document.getElementById('max-status').textContent = max <= 1 ? '여유' : '주의';
   const pill = document.getElementById('capa-pill');
