@@ -141,7 +141,15 @@ function mergePersistedHistory(basePayload, history) {
   return {
     ...basePayload,
     ...(latestItemPayload || {}),
-    inventorySummary: latestWmsPayload?.inventorySummary || basePayload.inventorySummary || null,
+    inventorySummary: latestWmsPayload?.inventorySummary
+      ? {
+          ...latestWmsPayload.inventorySummary,
+          // 품목별 분류 합계는 오류/누락 행 때문에 전체 WMS 총재고와 다를 수 있으므로
+          // 요약 카드의 합계는 요약 시트 총재고 스냅샷을 기준으로 표시합니다.
+          totalWeight: latestWmsPayload.inventorySnapshotTon
+            ?? latestWmsPayload.inventorySummary.totalWeight
+        }
+      : basePayload.inventorySummary || null,
     agingSummary: latestBarcodePayload?.agingSummary || basePayload.agingSummary || null,
     inventoryDaysSummary: latestBarcodePayload?.inventoryDaysSummary || basePayload.inventoryDaysSummary || null,
     wmsSnapshotAt: latestWmsPayload?.uploadedAt || null,
@@ -515,6 +523,9 @@ async function uploadExcel(file) {
     if (!response.ok) throw new Error(payload.message || 'Excel 업로드에 실패했습니다.');
     const historyResponse = await fetch('/api/inventory/history');
     const history = historyResponse.ok ? await historyResponse.json() : [{ payload }];
+    // 새 Excel을 올리면 업로드 기준일을 즉시 조회 기준일로 전환해
+    // 모든 KPI·표·차트가 같은 최신 업로드 데이터로 다시 렌더링됩니다.
+    selectedDate = payload.asOfDate || localDateString();
     setDashboardPayload(mergePersistedHistory(baselinePayload, history));
     updateUploadMeta(payload, history.length);
   } catch (error) {
