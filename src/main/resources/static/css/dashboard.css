@@ -91,7 +91,9 @@ h2 { font-size: 17px; letter-spacing: -.04em; margin-bottom: 0; }
 .editable-table { min-width: 760px; }
 .projected-stock { color: var(--navy); font-weight: 800; }
 .wms-summary-panel { margin: 18px 0; }
-.aging-summary-panel { margin: 18px 0; }
+.aging-summary-panel, .aging-market-summary-panel { margin: 18px 0; }
+.aging-market-table-wrap { margin-top: 18px; }
+.aging-market-summary-panel .summary-table td:not(:first-child) { color: var(--ink); }
 .aging-card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 22px; }
 .aging-card { min-height: 126px; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: grid; grid-template-columns: 1fr auto; grid-template-rows: 1fr auto; align-items: center; background: #fbfcff; }
 .aging-card span { color: var(--muted); font-size: 13px; font-weight: 700; line-height: 1.5; }

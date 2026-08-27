@@ -152,6 +152,7 @@ function mergePersistedHistory(basePayload, history) {
       : basePayload.inventorySummary || null,
     agingSummary: latestBarcodePayload?.agingSummary || basePayload.agingSummary || null,
     inventoryDaysSummary: latestBarcodePayload?.inventoryDaysSummary || basePayload.inventoryDaysSummary || null,
+    inventoryDaysMarketSummary: latestBarcodePayload?.inventoryDaysMarketSummary || basePayload.inventoryDaysMarketSummary || null,
     wmsSnapshotAt: latestWmsPayload?.uploadedAt || null,
     wmsFlowAvailable: latestWmsPayload?.mode === 'wms-item-summary',
     wmsSnapshotDate: barcodeSnapshotDate || latestItemPayload?.asOfDate || null,
@@ -295,6 +296,31 @@ function renderAgingSummary() {
   document.getElementById('aging-total').textContent = numberFormat.format(Number(summary.totalWeightKg || 0));
   document.getElementById('aging-under-3').textContent = numberFormat.format(Number(buckets['90일 미만'] || 0));
   document.getElementById('aging-reference-date').textContent = 'WMS 재고일수 기준 · 총중량(KG, 소수점 제외)';
+  renderAgingMarketSummary();
+}
+
+function renderAgingMarketSummary() {
+  const panel = document.getElementById('aging-market-summary');
+  const table = document.getElementById('aging-market-table');
+  const summary = dashboardPayload.inventoryDaysMarketSummary;
+  if (!panel || !table || !summary) {
+    if (panel) panel.hidden = true;
+    return;
+  }
+  panel.hidden = false;
+  const bucketOrder = [
+    ['90일 이상 ~ 180일 미만', '3개월 이상 ~ 6개월 미만'],
+    ['180일 이상 ~ 365일 미만', '6개월 이상 ~ 12개월 미만'],
+    ['365일 이상', '12개월 이상']
+  ];
+  table.innerHTML = bucketOrder.map(([key, label]) => {
+    const values = summary[key] || {};
+    const domestic = Number(values['내수'] || 0);
+    const exportValue = Number(values['수출'] || 0);
+    const total = Number(values.total ?? domestic + exportValue);
+    return `<tr><td>${label}</td><td>${numberFormat.format(domestic)}</td><td>${numberFormat.format(exportValue)}</td><td>${numberFormat.format(total)}</td></tr>`;
+  }).join('');
+  document.getElementById('aging-market-help').textContent = '재고일수 90일 이상 기준 · 품목코드 5번째 문자 1=내수, 2=수출 · 총중량(KG)';
 }
 
 function getWmsSnapshotRecord() {

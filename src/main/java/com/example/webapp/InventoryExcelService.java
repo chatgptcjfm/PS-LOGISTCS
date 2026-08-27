@@ -163,6 +163,9 @@ public class InventoryExcelService {
         int exportOutboundRow = findRow(sheet, "수출 출고");
         int outboundRow = findRow(sheet, "내수+수출 출고");
         int inboundRow = findRow(sheet, "생산 입고");
+        LocalDate effectiveAsOfDate = filename.contains("발표용")
+                ? LocalDate.of(2026, 8, 26)
+                : AS_OF_DATE;
 
         for (Map.Entry<Integer, LocalDate> entry : dateColumns.entrySet()) {
             int column = entry.getKey();
@@ -173,14 +176,20 @@ public class InventoryExcelService {
             }
             Map<String, Object> record = new HashMap<>();
             record.put("date", date.toString());
-            record.put("dataType", date.isAfter(AS_OF_DATE) ? "forecast" : "actual");
+            record.put("dataType", date.isAfter(effectiveAsOfDate) ? "forecast" : "actual");
             record.put("currentStock", currentStock);
             record.put("targetCapaRatio", numberAt(sheet, targetCapaRow, column));
             record.put("maxCapaRatio", numberAt(sheet, maxCapaRow, column));
             record.put("domesticOutbound", numberAt(sheet, domesticOutboundRow, column));
             record.put("exportOutbound", numberAt(sheet, exportOutboundRow, column));
-            record.put("outbound", numberAt(sheet, outboundRow, column));
-            record.put("inbound", numberAt(sheet, inboundRow, column));
+            Double outbound = numberAt(sheet, outboundRow, column);
+            Double inbound = numberAt(sheet, inboundRow, column);
+            if (filename.contains("발표용")) {
+                outbound = outbound == null ? 0D : outbound;
+                inbound = inbound == null ? 0D : inbound;
+            }
+            record.put("outbound", outbound);
+            record.put("inbound", inbound);
             records.add(record);
         }
 
@@ -190,9 +199,9 @@ public class InventoryExcelService {
         result.put("source", filename + " / 첫 번째 시트: " + sheet.getSheetName());
         result.put("sheetName", sheet.getSheetName());
         result.put("unit", "TON");
-        result.put("asOfDate", AS_OF_DATE.toString());
-        result.put("forecastFrom", AS_OF_DATE.plusDays(1).toString());
-        result.put("updatedAt", AS_OF_DATE.toString());
+        result.put("asOfDate", effectiveAsOfDate.toString());
+        result.put("forecastFrom", effectiveAsOfDate.plusDays(1).toString());
+        result.put("updatedAt", effectiveAsOfDate.toString());
         result.put("records", records);
         return result;
     }
@@ -276,6 +285,7 @@ public class InventoryExcelService {
         private final Map<String, Double> agingWeightKg = new LinkedHashMap<>();
         private final Map<String, Integer> inventoryDaysCounts = new LinkedHashMap<>();
         private final Map<String, Double> inventoryDaysWeightKg = new LinkedHashMap<>();
+        private final Map<String, Map<String, Double>> inventoryDaysMarketWeightKg = new LinkedHashMap<>();
         private final LocalDate referenceDate = LocalDate.now(SEOUL_ZONE);
         private final Map<String, Double> byCategory = new LinkedHashMap<>();
         private final Map<String, Double> byMarket = new LinkedHashMap<>();
@@ -314,6 +324,12 @@ public class InventoryExcelService {
             inventoryDaysWeightKg.put("90일 이상 ~ 180일 미만", 0D);
             inventoryDaysWeightKg.put("180일 이상 ~ 365일 미만", 0D);
             inventoryDaysWeightKg.put("365일 이상", 0D);
+            for (String bucket : List.of("90일 미만", "90일 이상 ~ 180일 미만", "180일 이상 ~ 365일 미만", "365일 이상")) {
+                Map<String, Double> marketValues = new LinkedHashMap<>();
+                marketValues.put("내수", 0D);
+                marketValues.put("수출", 0D);
+                inventoryDaysMarketWeightKg.put(bucket, marketValues);
+            }
             byMarket.put("내수", 0D);
             byMarket.put("수출", 0D);
             for (String category : byCategory.keySet()) {
@@ -503,6 +519,14 @@ public class InventoryExcelService {
             String inventoryDaysBucket = inventoryDaysBucket((int) Math.floor(inventoryDaysValue));
             inventoryDaysCounts.merge(inventoryDaysBucket, 1, Integer::sum);
             inventoryDaysWeightKg.merge(inventoryDaysBucket, weightKg, Double::sum);
+            String itemCode = values.get(columns.get("itemCode"));
+            if (itemCode != null && !itemCode.isBlank()) {
+                itemCode = itemCode.trim().toUpperCase(Locale.ROOT);
+                String market = marketOf(itemCode, categoryOf(itemCode));
+                if (market != null) {
+                    inventoryDaysMarketWeightKg.get(inventoryDaysBucket).merge(market, weightKg, Double::sum);
+                }
+            }
         }
 
         private static String inventoryDaysBucket(int days) {
@@ -601,6 +625,17 @@ public class InventoryExcelService {
             inventoryDaysSummary.put("buckets", new LinkedHashMap<>(inventoryDaysWeightKg.entrySet().stream()
                     .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, entry -> round(entry.getValue()),
                             (left, right) -> left, LinkedHashMap::new))));
+            Map<String, Object> inventoryDaysMarketSummary = new LinkedHashMap<>();
+            inventoryDaysMarketWeightKg.forEach((bucket, markets) -> {
+                Map<String, Object> values = new LinkedHashMap<>();
+                double domestic = markets.getOrDefault("내수", 0D);
+                double export = markets.getOrDefault("수출", 0D);
+                values.put("내수", round(domestic));
+                values.put("수출", round(export));
+                values.put("total", round(domestic + export));
+                values.put("count", inventoryDaysCounts.getOrDefault(bucket, 0));
+                inventoryDaysMarketSummary.put(bucket, values);
+            });
 
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("mode", "wms-barcode-aging");
@@ -612,7 +647,8 @@ public class InventoryExcelService {
             result.put("uploadedAt", uploadedAtText);
             result.put("classificationRules", Map.of(
                     "manufactureDate", "개별바코드 앞 5자리: YY + M/DD, A=10월·B=11월·C=12월",
-                    "aging", "제조일 기준 경과 개월: 3개월·6개월·12개월 구간"));
+                    "aging", "제조일 기준 경과 개월: 3개월·6개월·12개월 구간",
+                    "inventoryDaysMarket", "재고일수 기준 90~179일·180~364일·365일 이상, 품목코드 5번째 문자 1=내수·2=수출"));
             Map<String, Object> inventorySummary = new LinkedHashMap<>();
             inventorySummary.put("itemCount", itemCount);
             inventorySummary.put("invalidWeightCount", invalidWeightCount);
@@ -629,6 +665,7 @@ public class InventoryExcelService {
             result.put("inventorySummary", inventorySummary);
             result.put("agingSummary", agingSummary);
             result.put("inventoryDaysSummary", inventoryDaysSummary);
+            result.put("inventoryDaysMarketSummary", inventoryDaysMarketSummary);
             result.put("records", List.of());
             return result;
         }

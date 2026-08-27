@@ -1,10 +1,10 @@
 {
-  "source": "재고 및 입고량 파악.xlsx / 첫 번째 시트: 26년 09시 WMS 재고",
+  "source": "발표용.xlsx / 첫 번째 시트: 26년 09시 WMS 재고",
   "sheetName": "26년 09시 WMS 재고",
   "unit": "TON",
-  "asOfDate": "2026-08-13",
-  "forecastFrom": "2026-08-14",
-  "updatedAt": "2026-08-13",
+  "asOfDate": "2026-08-26",
+  "forecastFrom": "2026-08-27",
+  "updatedAt": "2026-08-26",
   "records": [
     {
       "date": "2026-01-01",
@@ -93,7 +93,7 @@
       "exportStock": 3509.0,
       "domesticOutbound": 494.0,
       "exportOutbound": 530.581,
-      "outbound": 1024.581,
+      "outbound": 1024.5810000000001,
       "inbound": 518.0
     },
     {
@@ -123,7 +123,7 @@
       "exportStock": 3349.0,
       "domesticOutbound": 510.0,
       "exportOutbound": 268.378,
-      "outbound": 778.378,
+      "outbound": 778.3779999999999,
       "inbound": 173.0
     },
     {
@@ -159,7 +159,7 @@
     {
       "date": "2026-01-11",
       "dataType": "actual",
-      "currentStock": 17952.526,
+      "currentStock": 17952.525999999998,
       "targetCapaRatio": 1.678,
       "maxCapaRatio": 1.496,
       "sheetStock": null,
@@ -213,7 +213,7 @@
       "exportStock": 4337.0,
       "domesticOutbound": 723.0,
       "exportOutbound": 641.753,
-      "outbound": 1364.753,
+      "outbound": 1364.7530000000002,
       "inbound": 918.0
     },
     {
@@ -228,7 +228,7 @@
       "exportStock": 4232.0,
       "domesticOutbound": 689.0,
       "exportOutbound": 730.532,
-      "outbound": 1419.532,
+      "outbound": 1419.5320000000002,
       "inbound": 918.0
     },
     {
@@ -264,7 +264,7 @@
     {
       "date": "2026-01-18",
       "dataType": "actual",
-      "currentStock": 16876.244,
+      "currentStock": 16876.244000000002,
       "targetCapaRatio": 1.577,
       "maxCapaRatio": 1.406,
       "sheetStock": null,
@@ -408,7 +408,7 @@
       "exportStock": 3851.0,
       "domesticOutbound": 587.0,
       "exportOutbound": 623.668,
-      "outbound": 1210.668,
+      "outbound": 1210.6680000000001,
       "inbound": 697.0
     },
     {
@@ -438,7 +438,7 @@
       "exportStock": 3421.0,
       "domesticOutbound": 506.0,
       "exportOutbound": 419.638,
-      "outbound": 925.638,
+      "outbound": 925.6379999999999,
       "inbound": 604.0
     },
     {
@@ -513,7 +513,7 @@
       "exportStock": 3762.0,
       "domesticOutbound": 456.0,
       "exportOutbound": 336.785,
-      "outbound": 792.785,
+      "outbound": 792.7850000000001,
       "inbound": 545.0
     },
     {
@@ -564,7 +564,7 @@
     {
       "date": "2026-02-07",
       "dataType": "actual",
-      "currentStock": 14884.978,
+      "currentStock": 14884.978000000001,
       "targetCapaRatio": 1.391,
       "maxCapaRatio": 1.24,
       "sheetStock": null,
@@ -579,7 +579,7 @@
     {
       "date": "2026-02-08",
       "dataType": "actual",
-      "currentStock": 15034.9,
+      "currentStock": 15034.900000000001,
       "targetCapaRatio": 1.405,
       "maxCapaRatio": 1.253,
       "sheetStock": null,
@@ -753,7 +753,7 @@
       "exportStock": 4555.0,
       "domesticOutbound": 381.0,
       "exportOutbound": 771.802,
-      "outbound": 1152.802,
+      "outbound": 1152.8020000000001,
       "inbound": 1106.0
     },
     {
@@ -813,7 +813,7 @@
       "exportStock": 5982.0,
       "domesticOutbound": 382.0,
       "exportOutbound": 799.805,
-      "outbound": 1181.805,
+      "outbound": 1181.8049999999998,
       "inbound": 691.0
     },
     {
@@ -828,7 +828,7 @@
       "exportStock": 5605.0,
       "domesticOutbound": 471.0,
       "exportOutbound": 807.744,
-      "outbound": 1278.744,
+      "outbound": 1278.7440000000001,
       "inbound": 324.0
     },
     {
@@ -3378,13 +3378,13 @@
       "exportStock": 3618.0,
       "domesticOutbound": 564.0,
       "exportOutbound": 580.0,
-      "outbound": 1144.0,
-      "inbound": 1075.0
+      "outbound": 812,
+      "inbound": 786
     },
     {
       "date": "2026-08-14",
-      "dataType": "forecast",
-      "currentStock": 14752.0,
+      "dataType": "actual",
+      "currentStock": 14943,
       "targetCapaRatio": 1.379,
       "maxCapaRatio": 1.229,
       "sheetStock": null,
@@ -3393,13 +3393,13 @@
       "exportStock": null,
       "domesticOutbound": 564.0,
       "exportOutbound": 580.0,
-      "outbound": 1144.0,
-      "inbound": 1075.0
+      "outbound": 990,
+      "inbound": 1073
     },
     {
       "date": "2026-08-15",
-      "dataType": "forecast",
-      "currentStock": 14683.0,
+      "dataType": "actual",
+      "currentStock": 15026,
       "targetCapaRatio": 1.372,
       "maxCapaRatio": 1.224,
       "sheetStock": null,
@@ -3408,13 +3408,13 @@
       "exportStock": null,
       "domesticOutbound": 97.0,
       "exportOutbound": 280.0,
-      "outbound": 377.0,
-      "inbound": 1028.0
+      "outbound": 423,
+      "inbound": 1432
     },
     {
       "date": "2026-08-16",
-      "dataType": "forecast",
-      "currentStock": 15334.0,
+      "dataType": "actual",
+      "currentStock": 16035,
       "targetCapaRatio": 1.433,
       "maxCapaRatio": 1.278,
       "sheetStock": null,
@@ -3424,12 +3424,12 @@
       "domesticOutbound": 0.0,
       "exportOutbound": 0.0,
       "outbound": 0.0,
-      "inbound": 1028.0
+      "inbound": 1242
     },
     {
       "date": "2026-08-17",
-      "dataType": "forecast",
-      "currentStock": 16362.0,
+      "dataType": "actual",
+      "currentStock": 17277,
       "targetCapaRatio": 1.529,
       "maxCapaRatio": 1.363,
       "sheetStock": null,
@@ -3438,13 +3438,13 @@
       "exportStock": null,
       "domesticOutbound": 400.0,
       "exportOutbound": 726.0,
-      "outbound": 1126.0,
-      "inbound": 1050.0
+      "outbound": 630,
+      "inbound": 894
     },
     {
       "date": "2026-08-18",
-      "dataType": "forecast",
-      "currentStock": 16286.0,
+      "dataType": "actual",
+      "currentStock": 17375,
       "targetCapaRatio": 1.522,
       "maxCapaRatio": 1.357,
       "sheetStock": null,
@@ -3453,13 +3453,13 @@
       "exportStock": null,
       "domesticOutbound": 400.0,
       "exportOutbound": 726.0,
-      "outbound": 1126.0,
-      "inbound": 350.0
+      "outbound": 1430,
+      "inbound": 542
     },
     {
       "date": "2026-08-19",
-      "dataType": "forecast",
-      "currentStock": 15510.0,
+      "dataType": "actual",
+      "currentStock": 16418,
       "targetCapaRatio": 1.45,
       "maxCapaRatio": 1.292,
       "sheetStock": null,
@@ -3468,13 +3468,13 @@
       "exportStock": null,
       "domesticOutbound": 400.0,
       "exportOutbound": 726.0,
-      "outbound": 1126.0,
-      "inbound": 100.0
+      "outbound": 1385,
+      "inbound": 171
     },
     {
       "date": "2026-08-20",
-      "dataType": "forecast",
-      "currentStock": 14484.0,
+      "dataType": "actual",
+      "currentStock": 15189,
       "targetCapaRatio": 1.354,
       "maxCapaRatio": 1.207,
       "sheetStock": null,
@@ -3483,13 +3483,13 @@
       "exportStock": null,
       "domesticOutbound": 400.0,
       "exportOutbound": 726.0,
-      "outbound": 1126.0,
-      "inbound": 1050.0
+      "outbound": 1396,
+      "inbound": 819
     },
     {
       "date": "2026-08-21",
-      "dataType": "forecast",
-      "currentStock": 14408.0,
+      "dataType": "actual",
+      "currentStock": 14612,
       "targetCapaRatio": 1.347,
       "maxCapaRatio": 1.201,
       "sheetStock": null,
@@ -3498,13 +3498,13 @@
       "exportStock": null,
       "domesticOutbound": 400.0,
       "exportOutbound": 726.0,
-      "outbound": 1126.0,
-      "inbound": 1050.0
+      "outbound": 1250,
+      "inbound": 1341
     },
     {
       "date": "2026-08-22",
-      "dataType": "forecast",
-      "currentStock": 14332.0,
+      "dataType": "actual",
+      "currentStock": 14703,
       "targetCapaRatio": 1.339,
       "maxCapaRatio": 1.194,
       "sheetStock": null,
@@ -3513,13 +3513,13 @@
       "exportStock": null,
       "domesticOutbound": 77.0,
       "exportOutbound": 417.0,
-      "outbound": 494.0,
-      "inbound": 1137.0
+      "outbound": 711,
+      "inbound": 1533
     },
     {
       "date": "2026-08-23",
-      "dataType": "forecast",
-      "currentStock": 14975.0,
+      "dataType": "actual",
+      "currentStock": 15525,
       "targetCapaRatio": 1.4,
       "maxCapaRatio": 1.248,
       "sheetStock": null,
@@ -3529,12 +3529,12 @@
       "domesticOutbound": 0.0,
       "exportOutbound": 0.0,
       "outbound": 0.0,
-      "inbound": 1137.0
+      "inbound": 1216
     },
     {
       "date": "2026-08-24",
-      "dataType": "forecast",
-      "currentStock": 16112.0,
+      "dataType": "actual",
+      "currentStock": 16741,
       "targetCapaRatio": 1.506,
       "maxCapaRatio": 1.343,
       "sheetStock": null,
@@ -3543,13 +3543,13 @@
       "exportStock": null,
       "domesticOutbound": 515.0,
       "exportOutbound": 677.0,
-      "outbound": 1192.0,
-      "inbound": 1050.0
+      "outbound": 1033,
+      "inbound": 1059
     },
     {
       "date": "2026-08-25",
-      "dataType": "forecast",
-      "currentStock": 15970.0,
+      "dataType": "actual",
+      "currentStock": 16854,
       "targetCapaRatio": 1.493,
       "maxCapaRatio": 1.331,
       "sheetStock": null,
@@ -3558,13 +3558,13 @@
       "exportStock": null,
       "domesticOutbound": 515.0,
       "exportOutbound": 677.0,
-      "outbound": 1192.0,
-      "inbound": 350.0
+      "outbound": 1317,
+      "inbound": 1035
     },
     {
       "date": "2026-08-26",
-      "dataType": "forecast",
-      "currentStock": 15128.0,
+      "dataType": "actual",
+      "currentStock": 16576,
       "targetCapaRatio": 1.414,
       "maxCapaRatio": 1.261,
       "sheetStock": null,
@@ -3573,8 +3573,8 @@
       "exportStock": null,
       "domesticOutbound": 515.0,
       "exportOutbound": 677.0,
-      "outbound": 1192.0,
-      "inbound": 100.0
+      "outbound": 0,
+      "inbound": 0
     },
     {
       "date": "2026-08-27",
