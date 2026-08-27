@@ -278,13 +278,25 @@ function renderWmsSummary() {
 function renderAgingSummary() {
   const panel = document.getElementById('aging-summary');
   const summary = dashboardPayload.inventoryDaysSummary;
-  if (!summary) {
+  const marketSummary = dashboardPayload.inventoryDaysMarketSummary;
+  if (!summary && !marketSummary) {
     panel.hidden = true;
     return;
   }
 
+  // 최신 업로드에 시장별 요약만 저장된 경우에도 장기재고 탭을 표시합니다.
+  // 시장별 합계를 전체 구간 카드의 fallback으로 사용합니다.
+  const marketBuckets = marketSummary || {};
+  const buckets = summary?.buckets || {
+    '90일 미만': Number(marketBuckets['90일 미만']?.total || 0),
+    '90일 이상 ~ 180일 미만': Number(marketBuckets['90일 이상 ~ 180일 미만']?.total || 0),
+    '180일 이상 ~ 365일 미만': Number(marketBuckets['180일 이상 ~ 365일 미만']?.total || 0),
+    '365일 이상': Number(marketBuckets['365일 이상']?.total || 0)
+  };
+  const totalWeightKg = summary?.totalWeightKg
+    ?? Object.values(buckets).reduce((total, value) => total + Number(value || 0), 0);
+
   panel.hidden = false;
-  const buckets = summary.buckets || {};
   const bucketOrder = [
     ['90일 이상 ~ 180일 미만', 'aging-3'],
     ['180일 이상 ~ 365일 미만', 'aging-6'],
@@ -293,7 +305,7 @@ function renderAgingSummary() {
   bucketOrder.forEach(([label, id]) => {
     document.getElementById(id).textContent = numberFormat.format(Number(buckets[label] || 0));
   });
-  document.getElementById('aging-total').textContent = numberFormat.format(Number(summary.totalWeightKg || 0));
+  document.getElementById('aging-total').textContent = numberFormat.format(Number(totalWeightKg || 0));
   document.getElementById('aging-under-3').textContent = numberFormat.format(Number(buckets['90일 미만'] || 0));
   document.getElementById('aging-reference-date').textContent = 'WMS 재고일수 기준 · 총중량(KG, 소수점 제외)';
   renderAgingMarketSummary();
@@ -340,6 +352,7 @@ function renderAgingMarketSummary() {
     </article>`;
   }).join('');
   document.getElementById('aging-market-help').textContent = '재고일수 90일 이상 기준 · 품목코드 5번째 문자 1=내수, 2=수출 · 총중량(KG)';
+  panel.hidden = targetId !== 'aging-market-summary';
   setAgingTab(targetId);
 }
 
