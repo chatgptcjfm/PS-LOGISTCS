@@ -197,16 +197,12 @@ function renderAll() {
   const trendRecords = getPeriodRecords();
   if (!records.length) return;
   const latest = records[records.length - 1];
-  const snapshot = dashboardPayload.wmsSnapshotDate
-    ? dashboardData.find((record) => record.date === dashboardPayload.wmsSnapshotDate)
-    : null;
+  // KPI는 WMS 업로드일이 아니라 사용자가 선택한 기준일의 마지막 기록을 사용합니다.
   const uploadTimestamp = dashboardPayload.wmsSnapshotAt || dashboardPayload.uploadedAt;
   const uploadTime = uploadTimestamp
     ? ` · 업로드 ${new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(uploadTimestamp))}`
     : '';
-  const displayRecord = dashboardPayload.wmsSnapshotDate && snapshot
-    ? snapshot
-    : latest;
+  const displayRecord = latest;
   document.getElementById('data-date').textContent = `조회 기준 ${compactDate(displayRecord.date)} · ${isForecast(displayRecord) ? '예상' : '실적'}${uploadTime}`;
   renderMetrics(records);
   renderInventoryChart(trendRecords);
@@ -300,8 +296,10 @@ function getWmsSnapshotRecord() {
 
 function renderMetrics(records) {
   const latest = latestOperationalRecord(records);
+  // 현재고 KPI는 선택한 기준 날짜의 마지막 기록을 사용합니다.
+  // 업로드 스냅샷도 업로드 기준일을 선택한 경우에만 이 기록으로 들어옵니다.
   const snapshot = getWmsSnapshotRecord();
-  const metricRecord = snapshot || latest;
+  const metricRecord = latest;
   const metricIndex = records.indexOf(metricRecord);
   const previous = metricIndex > 0 ? records[metricIndex - 1] : null;
   const change = previous
@@ -314,12 +312,12 @@ function renderMetrics(records) {
   const target = targetRatio(metricRecord);
   const max = maxRatio(metricRecord);
 
-  document.getElementById('current-stock').textContent = snapshot
+  document.getElementById('current-stock').textContent = metricRecord === snapshot
     ? agingTonNumberFormat.format(Number(metricRecord.currentStock))
     : formatTon(metricRecord.currentStock);
-  document.querySelector('.metric-primary .metric-tag').textContent = dashboardPayload.wmsSnapshotAt
+  document.querySelector('.metric-primary .metric-tag').textContent = metricRecord === snapshot
     ? 'WMS 업로드 기준'
-    : '09:00 기준';
+    : '해당 날짜 기준';
   document.getElementById('stock-change').textContent = change == null
     ? '비교 기준 없음'
     : `${change >= 0 ? '+' : ''}${formatTon(change)} 전일 대비`;
