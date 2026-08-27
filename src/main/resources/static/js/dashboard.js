@@ -61,6 +61,22 @@ const updateClock = () => {
   document.getElementById('live-clock').textContent = `현재시간 ${new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date())}`;
 };
 
+function updateUploadMeta(payload, historyCount) {
+  const status = document.getElementById('upload-status');
+  const sourceFile = document.getElementById('source-file');
+  if (!payload) {
+    status.textContent = '첫 번째 WMS 시트 사용';
+    return;
+  }
+  const fileName = String(payload.source || 'WMS Excel').split(' / ')[0];
+  const sheetName = payload.sheetName || String(payload.source || '').split(' / ').slice(1).join(' / ') || '상세 시트';
+  if (sourceFile) sourceFile.textContent = fileName;
+  const snapshotText = payload.inventorySnapshotTon != null
+    ? ` · 총재고 ${agingTonNumberFormat.format(Number(payload.inventorySnapshotTon))} TON`
+    : '';
+  status.textContent = `${fileName} · ${sheetName} 반영 완료${snapshotText} (누적 ${historyCount}건)`;
+}
+
 async function loadDashboard() {
   const response = await fetch('/data/inventory-dashboard.json');
   if (!response.ok) throw new Error('대시보드 데이터를 불러오지 못했습니다.');
@@ -70,9 +86,8 @@ async function loadDashboard() {
   const history = historyResponse.ok ? await historyResponse.json() : [];
   await loadManualOverrides();
   setDashboardPayload(mergePersistedHistory(baselinePayload, history));
-  document.getElementById('upload-status').textContent = history.length
-    ? `저장된 업로드 ${history.length}건을 복원했습니다.`
-    : '첫 번째 WMS 시트 사용';
+  const latestEntry = [...history].sort((a, b) => String(a.uploadedAt || '').localeCompare(String(b.uploadedAt || ''))).at(-1);
+  updateUploadMeta(latestEntry?.payload || latestEntry, history.length);
 }
 
 function mergePersistedHistory(basePayload, history) {
@@ -106,12 +121,14 @@ function mergePersistedHistory(basePayload, history) {
   const barcodeSummary = latestBarcodePayload?.agingSummary;
   const barcodeSnapshotDate = latestBarcodePayload?.asOfDate
     || barcodeSummary?.referenceDate;
-  if (barcodeSummary && barcodeSnapshotDate && barcodeSummary.totalWeightTon != null) {
+  const uploadedInventoryTon = latestWmsPayload?.inventorySnapshotTon
+    ?? barcodeSummary?.totalWeightTon;
+  if (uploadedInventoryTon != null && barcodeSnapshotDate) {
     const existing = recordsByDate.get(barcodeSnapshotDate) || {};
     recordsByDate.set(barcodeSnapshotDate, {
       ...existing,
       date: barcodeSnapshotDate,
-      currentStock: Number(barcodeSummary.totalWeightTon),
+      currentStock: Number(uploadedInventoryTon),
       uploadedAt: latestBarcodePayload.uploadedAt,
       dataType: 'actual'
     });
@@ -123,6 +140,7 @@ function mergePersistedHistory(basePayload, history) {
     agingSummary: latestBarcodePayload?.agingSummary || basePayload.agingSummary || null,
     wmsSnapshotAt: latestWmsPayload?.uploadedAt || null,
     wmsSnapshotDate: barcodeSnapshotDate || latestItemPayload?.asOfDate || null,
+    wmsSnapshotTon: uploadedInventoryTon != null ? Number(uploadedInventoryTon) : null,
     records: [...recordsByDate.values()].sort((a, b) => a.date.localeCompare(b.date)),
     uploadHistoryCount: history.length
   };
@@ -280,7 +298,9 @@ function renderMetrics(records) {
   const target = targetRatio(metricRecord);
   const max = maxRatio(metricRecord);
 
-  document.getElementById('current-stock').textContent = formatTon(metricRecord.currentStock);
+  document.getElementById('current-stock').textContent = metricRecord === snapshot
+    ? agingTonNumberFormat.format(Number(metricRecord.currentStock))
+    : formatTon(metricRecord.currentStock);
   document.querySelector('.metric-primary .metric-tag').textContent = dashboardPayload.wmsSnapshotAt
     ? 'WMS 업로드 기준'
     : '09:00 기준';
@@ -478,9 +498,7 @@ async function uploadExcel(file) {
     const historyResponse = await fetch('/api/inventory/history');
     const history = historyResponse.ok ? await historyResponse.json() : [{ payload }];
     setDashboardPayload(mergePersistedHistory(baselinePayload, history));
-    status.textContent = payload.mode === 'wms-item-summary'
-      ? `${payload.sheetName} 품목 요약 저장 및 반영 완료 (누적 ${history.length}건)`
-      : `${payload.sheetName} 저장 및 반영 완료 (누적 ${history.length}건)`;
+    updateUploadMeta(payload, history.length);
   } catch (error) {
     status.textContent = error.message;
   }

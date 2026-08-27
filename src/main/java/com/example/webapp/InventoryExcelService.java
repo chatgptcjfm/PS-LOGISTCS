@@ -115,15 +115,26 @@ public class InventoryExcelService {
             } catch (SAXException ignored) {
                 // JDK가 해당 속성을 지원하지 않는 parser인 경우 JVM 옵션으로 보완합니다.
             }
-            XSSFReader.SheetIterator sheets = (XSSFReader.SheetIterator) reader.getSheetsData();
+            XSSFReader.SheetIterator sheets = reader.getSheetIterator();
+            Double inventorySnapshotTon = null;
             while (sheets.hasNext()) {
-                ItemWmsSheetHandler handler = new ItemWmsSheetHandler(filename, sharedStrings);
-                xmlReader.setContentHandler(handler);
                 try (InputStream sheetStream = sheets.next()) {
+                    String sheetName = sheets.getSheetName();
+                    ItemWmsSheetHandler handler = new ItemWmsSheetHandler(filename, sharedStrings, sheetName);
+                    xmlReader.setContentHandler(handler);
                     xmlReader.parse(new InputSource(sheetStream));
-                }
-                if (handler.hasRequiredColumns()) {
-                    return handler.toPayload();
+                    if (handler.getInventorySnapshotTon() != null) {
+                        inventorySnapshotTon = handler.getInventorySnapshotTon();
+                    }
+                    if (handler.hasRequiredColumns()) {
+                        Map<String, Object> payload = handler.toPayload();
+                        if (inventorySnapshotTon != null) {
+                            payload.put("inventorySnapshotTon", BigDecimal.valueOf(inventorySnapshotTon)
+                                    .setScale(2, RoundingMode.HALF_UP).doubleValue());
+                            payload.put("inventorySnapshotSource", "요약 시트 총재고");
+                        }
+                        return payload;
+                    }
                 }
             }
             return null;
@@ -258,6 +269,7 @@ public class InventoryExcelService {
     private static class ItemWmsSheetHandler extends DefaultHandler {
         private final String filename;
         private final SharedStrings sharedStrings;
+        private final String sheetName;
         private final Map<Integer, String> values = new HashMap<>();
         private final Set<String> unknownCodes = new HashSet<>();
         private final Map<String, Integer> agingCounts = new LinkedHashMap<>();
@@ -275,10 +287,12 @@ public class InventoryExcelService {
         private boolean collectingCellText;
         private String currentCellType;
         private double totalWeight;
+        private Double inventorySnapshotTon;
 
-        private ItemWmsSheetHandler(String filename, SharedStrings sharedStrings) {
+        private ItemWmsSheetHandler(String filename, SharedStrings sharedStrings, String sheetName) {
             this.filename = filename;
             this.sharedStrings = sharedStrings;
+            this.sheetName = sheetName;
             byCategory.put("시트", 0D);
             byCategory.put("원지", 0D);
             byCategory.put("상품", 0D);
@@ -338,7 +352,10 @@ public class InventoryExcelService {
                 if (rowNumber == 0) {
                     readHeader();
                 } else {
-                    readItem();
+                    readSummaryRow();
+                    if (hasRequiredColumns()) {
+                        readItem();
+                    }
                 }
                 values.clear();
                 rowNumber++;
@@ -358,6 +375,22 @@ public class InventoryExcelService {
             }
             // 요약 시트처럼 WMS 상세 컬럼이 없는 시트는 건너뛰고,
             // 다음 시트에서 개별바코드 또는 품목코드·총중량 컬럼을 찾습니다.
+        }
+
+        private void readSummaryRow() {
+            for (Map.Entry<Integer, String> entry : values.entrySet()) {
+                String label = entry.getValue().replace(" ", "").trim();
+                if ("총재고".equals(label)) {
+                    Double value = parseNumber(values.get(entry.getKey() + 1));
+                    if (value != null) {
+                        inventorySnapshotTon = value;
+                    }
+                }
+            }
+        }
+
+        private Double getInventorySnapshotTon() {
+            return inventorySnapshotTon;
         }
 
         private void readItem() {
@@ -478,8 +511,8 @@ public class InventoryExcelService {
 
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("mode", "wms-item-summary");
-            result.put("source", filename + " / 첫 번째 시트");
-            result.put("sheetName", "sheet1");
+            result.put("source", filename + " / " + sheetName);
+            result.put("sheetName", sheetName);
             result.put("unit", "TON");
             result.put("asOfDate", today);
             result.put("forecastFrom", today);
@@ -507,8 +540,8 @@ public class InventoryExcelService {
 
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("mode", "wms-barcode-aging");
-            result.put("source", filename + " / 첫 번째 시트");
-            result.put("sheetName", "sheet1");
+            result.put("source", filename + " / " + sheetName);
+            result.put("sheetName", sheetName);
             result.put("unit", "TON");
             result.put("asOfDate", referenceDate.toString());
             result.put("updatedAt", referenceDate.toString());
